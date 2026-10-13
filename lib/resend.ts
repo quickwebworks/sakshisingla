@@ -15,11 +15,18 @@ function getFromAddress() {
   return `${process.env.RESEND_FROM_NAME ?? 'Dietitian Sakshi Singla'} <${fromAddress}>`;
 }
 
+function getAdminEmail() {
+  const adminEmail = process.env.ADMIN_EMAIL?.trim();
+  if (!adminEmail) throw new Error('Admin notification email is not configured');
+  return adminEmail;
+}
+
 export async function sendLeadEmails(input: {
   name: string; email: string; phone: string; goal: string; referenceNumber: string;
 }) {
   const resend = getResend();
   const from = getFromAddress();
+  const adminEmailAddress = getAdminEmail();
   const [userEmail, adminEmail] = await Promise.all([
     resend.emails.send({
       from,
@@ -29,7 +36,7 @@ export async function sendLeadEmails(input: {
     }),
     resend.emails.send({
       from,
-      to: process.env.ADMIN_EMAIL!,
+      to: adminEmailAddress,
       subject: `New enquiry — ${input.referenceNumber} — ${input.goal}`,
       react: AdminNotification(input),
     }),
