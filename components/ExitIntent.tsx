@@ -65,10 +65,11 @@ export default function ExitIntent() {
           <X size={18} />
         </button>
       </div>
-      <form onSubmit={submit} className="flex gap-2">
-        <input name="name" type="text" placeholder="Your name" required className="input-field flex-1" style={{ padding: '10px 12px', fontSize: '14px' }} />
-        <input name="phone" type="tel" placeholder="Phone" required className="input-field flex-1" style={{ padding: '10px 12px', fontSize: '14px' }} />
-        <button type="submit" className="cta-primary px-5 rounded-full text-sm whitespace-nowrap">Help Me Choose →</button>
+      <form onSubmit={submit} className="grid grid-cols-2 gap-2">
+        <input name="name" type="text" placeholder="Your name" aria-label="Your name" autoComplete="name" minLength={2} maxLength={80} required className="input-field min-w-0" style={{ padding: '10px 12px', fontSize: '14px' }} />
+        <input name="phone" type="tel" placeholder="Phone" aria-label="Phone" autoComplete="tel" minLength={7} maxLength={20} required className="input-field min-w-0" style={{ padding: '10px 12px', fontSize: '14px' }} />
+        <input name="email" type="email" placeholder="Your email" aria-label="Your email" autoComplete="email" required className="input-field col-span-2" />
+        <button type="submit" className="cta-primary col-span-2 py-3 rounded-full text-sm"><span>Help Me Choose →</span></button>
       </form>
     </div>
   );
