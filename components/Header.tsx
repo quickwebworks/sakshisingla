@@ -28,6 +28,7 @@ export default function Header() {
     { label: 'Plans', href: '/#plans' },
     { label: 'About', href: '/#about' },
     { label: 'Contact', href: '/#contact' },
+    { label: 'My account', href: '/admin' },
   ];
 
   return (

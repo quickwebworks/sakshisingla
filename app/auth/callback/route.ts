@@ -1,3 +1,4 @@
+import { loginDestination } from "@/lib/login-destination";
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
@@ -20,5 +21,5 @@ export async function GET(request: Request) {
     );
     await supabase.auth.exchangeCodeForSession(code);
   }
-  return NextResponse.redirect(new URL('/portal', request.url));
+  return NextResponse.redirect(new URL(loginDestination(url.searchParams.get('next')), request.url));
 }

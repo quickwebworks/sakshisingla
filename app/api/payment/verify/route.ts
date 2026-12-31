@@ -1,3 +1,4 @@
+import { supabaseServer } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { verifyPaymentSchema } from '@/lib/zod';
 import { verifyRazorpaySignature } from '@/lib/razorpay';
@@ -7,12 +8,15 @@ import { paiseToInr } from '@/lib/utils';
 
 export async function POST(req: Request) {
   try {
+    const supabase = await supabaseServer();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user?.email) return NextResponse.json({ error: 'Sign in required' }, { status: 401 });
     const body = await req.json();
     const parsed = verifyPaymentSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
     }
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, plan } = parsed.data;
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = parsed.data;
 
     const valid = verifyRazorpaySignature(
       razorpay_order_id, razorpay_payment_id, razorpay_signature
@@ -21,32 +25,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Signature mismatch' }, { status: 400 });
     }
 
-    // Update payment record
-    const { data: payment } = await supabaseAdmin
-      .from('payments')
-      .update({
-        razorpay_payment_id,
-        razorpay_signature,
-        status: 'paid',
-        verified_at: new Date().toISOString(),
-      })
+    const { data: payment, error } = await supabaseAdmin.from('payments')
+      .update({ status: 'paid', razorpay_payment_id, razorpay_signature, verified_at: new Date().toISOString() })
+      .eq('metadata->>user_id', user.id)
       .eq('razorpay_order_id', razorpay_order_id)
-      .select('id, amount_paise')
-      .single();
-
-    if (!payment) {
-      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+      .in('status', ['created', 'failed'])
+      .select('plan, amount_paise').maybeSingle();
+    if (error) throw error;
+    let receipt = payment;
+    if (!receipt) {
+      const existing = await supabaseAdmin.from('payments').select('plan, amount_paise')
+        .eq('metadata->>user_id', user.id).eq('razorpay_order_id', razorpay_order_id)
+        .eq('razorpay_payment_id', razorpay_payment_id).eq('status', 'paid').maybeSingle();
+      if (existing.error) throw existing.error;
+      receipt = existing.data;
     }
-
-    const amount = paiseToInr(payment.amount_paise);
-
-    // Optional: create client record (if you collect name/email at checkout)
-    // We expect the checkout page to also submit name/email — extend schema as needed.
-
-    // Send confirmation email (if email available)
-    // sendPaymentConfirmationEmail({ name, email, plan, amount }).catch(console.error);
-
-    return NextResponse.json({ ok: true, amount, plan });
+    if (!receipt) return NextResponse.json({ error: 'Order unavailable' }, { status: 404 });
+    return NextResponse.json({ ok: true, amount: paiseToInr(receipt.amount_paise), plan: receipt.plan });
   } catch (err) {
     console.error('Verify payment error:', err);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
