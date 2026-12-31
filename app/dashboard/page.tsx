@@ -1,4 +1,5 @@
 'use client';
+import { PLANS, STAY_ACCOUNTABLE } from '@/lib/constants';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Calendar, CheckCircle2, CreditCard, Download, LogOut, Mail, PackageCheck, Phone, Search, ShieldCheck, Sparkles, Target, TrendingUp, UserPlus, Users } from 'lucide-react';
 
@@ -50,33 +51,6 @@ type ClientRow = {
   created_at: string;
 };
 
-const mockLeads: Lead[] = [
-  { id: 'LD-1042', name: 'Meher Kaur', email: 'meher@example.com', phone: '+91 98765 43210', goal: 'Weight Management', status: 'new', source: 'Website', created_at: '2026-09-08T10:42:00.000Z' },
-  { id: 'LD-1041', name: 'Anik Sharma', email: 'anik@example.com', phone: '+91 91234 56789', goal: 'PCOS Nutrition', status: 'qualified', source: 'Instagram', created_at: '2026-09-07T18:20:00.000Z' },
-  { id: 'LD-1038', name: 'Riya Mehta', email: 'riya@example.com', phone: '+91 96543 22111', goal: 'Gut Health', status: 'booked', source: 'WhatsApp', created_at: '2026-09-06T09:10:00.000Z' },
-  { id: 'LD-1034', name: 'Karan Gill', email: 'karan@example.com', phone: '+91 98100 77553', goal: 'Lifestyle Counselling', status: 'follow-up', source: 'Google', created_at: '2026-09-05T14:05:00.000Z' },
-];
-
-const mockPayments: Payment[] = [
-  { id: 'PAY-9201', customer: 'Meher Kaur', plan: 'Nutrition Consultation', amount: 999, status: 'paid', date: '2026-09-08' },
-  { id: 'PAY-9198', customer: 'Anik Sharma', plan: '12-Week Transformation', amount: 9999, status: 'paid', date: '2026-09-07' },
-  { id: 'PAY-9192', customer: 'Riya Mehta', plan: '30-Day Personalized Plan', amount: 3999, status: 'pending', date: '2026-09-05' },
-  { id: 'PAY-9187', customer: 'Karan Gill', plan: 'Stay Accountable', amount: 1499, status: 'refunded', date: '2026-09-04' },
-];
-
-const mockPackages: PackageRow[] = [
-  { id: 'PKG-01', name: 'Nutrition Consultation', price: 999, sales: 42, status: 'active' },
-  { id: 'PKG-02', name: '30-Day Personalized Plan', price: 3999, sales: 18, status: 'active' },
-  { id: 'PKG-03', name: '12-Week Transformation', price: 9999, sales: 24, status: 'active' },
-  { id: 'PKG-04', name: 'Stay Accountable', price: 1499, sales: 11, status: 'paused' },
-];
-
-const mockSubscriptions: SubscriptionRow[] = [
-  { id: 'SUB-101', customer: 'Aisha Verma', plan: 'Stay Accountable', nextBilling: '2026-09-21', amount: 1499, status: 'active' },
-  { id: 'SUB-099', customer: 'Rashi Sethi', plan: '30-Day Personalized Plan', nextBilling: '2026-09-18', amount: 3999, status: 'trial' },
-  { id: 'SUB-097', customer: 'Tanya Bedi', plan: 'Stay Accountable', nextBilling: '2026-09-15', amount: 1499, status: 'paused' },
-];
-
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value);
 
@@ -100,9 +74,12 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [packages, setPackages] = useState<PackageRow[]>(mockPackages);
+  const packages = [...PLANS, STAY_ACCOUNTABLE].map(plan => ({
+    ...plan, status: 'active', sales: payments.filter(payment => payment.status === 'paid' && payment.plan === plan.name).length,
+  }));
   const [subscriptions, setSubscriptions] = useState<SubscriptionRow[]>([]);
   const [clients, setClients] = useState<ClientRow[]>([]);
+  const [paymentSearch, setPaymentSearch] = useState('');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [clientInvite, setClientInvite] = useState({ name: '', email: '', phone: '' });
@@ -113,9 +90,8 @@ export default function DashboardPage() {
 
     const fetchDashboard = async () => {
       try {
-        const [leadsRes, statsRes, overviewRes] = await Promise.all([
+        const [leadsRes, overviewRes] = await Promise.all([
           fetch('/api/admin/leads', { cache: 'no-store' }),
-          fetch('/api/admin/stats', { cache: 'no-store' }),
           fetch('/api/admin/overview', { cache: 'no-store' }),
         ]);
 
@@ -123,16 +99,6 @@ export default function DashboardPage() {
           if (leadsRes.ok) {
             const leadsData = await leadsRes.json();
             if (Array.isArray(leadsData?.leads) && leadsData.leads.length) setLeads(leadsData.leads);
-          }
-
-          if (statsRes.ok) {
-            const statsData = await statsRes.json();
-            if (statsData?.leads != null) {
-              const t = statsData.leads;
-              if (!leads.length && t > 0) {
-                setLeads((current) => current.length ? current : mockLeads);
-              }
-            }
           }
 
           if (overviewRes.ok) {
@@ -396,9 +362,7 @@ export default function DashboardPage() {
                     <div className="kicker mb-2">Payments</div>
                     <h2 className="font-display text-2xl text-forest-deep">Transactions</h2>
                   </div>
-                  <button className="inline-flex items-center gap-2 rounded-full border border-sage/50 bg-white px-4 py-2.5 text-sm font-medium text-forest">
-                    <CreditCard size={15} /> Payment log
-                  </button>
+                  <input type="search" aria-label="Search recent payments" placeholder="Email, package or reference" value={paymentSearch} onChange={event => setPaymentSearch(event.target.value)} className="input-field max-w-xs" />
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full border-separate border-spacing-0 text-left">
@@ -412,7 +376,7 @@ export default function DashboardPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {payments.map((payment) => (
+                      {payments.filter(payment => [payment.customer, payment.plan, payment.id].join(' ').toLowerCase().includes(paymentSearch.toLowerCase())).map((payment) => (
                         <tr key={payment.id} className="text-sm text-charcoal-soft hover:bg-white/70">
                           <td className="border-b border-sage/20 px-3 py-3 font-medium text-forest">{payment.id}</td>
                           <td className="border-b border-sage/20 px-3 py-3">{payment.customer}</td>
@@ -483,7 +447,7 @@ export default function DashboardPage() {
                     <thead>
                       <tr className="text-[10px] uppercase tracking-[0.18em] text-sage-dark">
                         <th className="border-b border-sage/30 px-3 py-3 font-semibold">Package</th>
-                        <th className="border-b border-sage/30 px-3 py-3 font-semibold">Sales</th>
+                        <th className="border-b border-sage/30 px-3 py-3 font-semibold">Sales in recent payments</th>
                         <th className="border-b border-sage/30 px-3 py-3 font-semibold">Price</th>
                         <th className="border-b border-sage/30 px-3 py-3 font-semibold">Status</th>
                       </tr>

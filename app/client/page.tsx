@@ -1,10 +1,11 @@
+import AccountActivity from '@/components/AccountActivity';
 import { redirect } from 'next/navigation';
 import { Activity, CalendarCheck, Droplets, LogOut, Moon, Scale, Sparkles, Target } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ClientPage() {
+export default async function ClientPage({ searchParams }: { searchParams: { activity?: string } }) {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login');
@@ -31,6 +32,7 @@ export default async function ClientPage() {
           <div><div className="kicker mb-2">Client space</div><h1 className="font-display text-3xl text-forest-deep">Good morning, {firstName}</h1></div>
           <form action="/api/auth/logout" method="post"><button className="inline-flex items-center gap-2 rounded-full border border-sage/40 bg-white px-4 py-2.5 text-sm text-forest"><LogOut size={15} /> Sign out</button></form>
         </header>
+        <AccountActivity activity={searchParams.activity} />
         <section className="mt-7 grid gap-4 md:grid-cols-[1.3fr_0.7fr]">
           <div className="rounded-3xl bg-forest p-6 text-warm-white sm:p-8">
             <div className="flex items-start justify-between gap-4"><div><p className="text-sm text-sage-light">{programDetails?.name ?? 'Your transformation program'}</p><h2 className="mt-2 font-display text-4xl">Week {currentWeek} <span className="text-sage-light">/ {duration}</span></h2></div><Target className="text-sage-light" size={26} /></div>

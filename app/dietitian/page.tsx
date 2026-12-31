@@ -1,3 +1,4 @@
+import AccountActivity from '@/components/AccountActivity';
 import Link from 'next/link';
 import { dietitianAccess } from './access';
 import { recordWeight, saveRecommendation } from './actions';
@@ -12,7 +13,7 @@ const messages: Record<string, string> = {
 };
 
 export default async function DietitianPage({ searchParams }: {
-  searchParams: { client?: string; q?: string; result?: string };
+  searchParams: { client?: string; q?: string; result?: string; activity?: string };
 }) {
   const { db, user, profile } = await dietitianAccess();
   const roster = await db.from('dietitian_clients')
@@ -54,6 +55,7 @@ export default async function DietitianPage({ searchParams }: {
         <span>{c.status}</span></div>) : <p>{query ? 'No matching clients.' : 'No clients assigned.'}</p>}</section>
     {selected && detail && <section id="record" className="scroll-mt-24 space-y-4">
       <h2 className="font-display text-3xl">{selected.name}</h2>
+      <AccountActivity clientId={selected.id} activity={searchParams.activity} />
       <div className={panel}><h3 className="font-semibold">Recent check-ins</h3>
         {detail[0].error ? 'Unable to load check-ins.' : detail[0].data.length ? detail[0].data.map(r => <p key={r.checkin_date}>{r.checkin_date} · Steps {r.steps ?? '—'} · Water {r.water_litres ?? '—'} L · Sleep {r.sleep_hours ?? '—'} h</p>) : 'No check-ins recorded.'}</div>
       <div className={panel}><h3 className="font-semibold">Measurements</h3>
