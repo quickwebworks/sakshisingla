@@ -1,3 +1,4 @@
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
 import { Activity, CalendarCheck, Droplets, LogOut, Moon, Scale, Sparkles, Target } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -15,6 +16,10 @@ export default async function ClientPage() {
     supabase.from('daily_checkins').select('id, water_litres, steps, sleep_hours, adherence_score').eq('client_id', user.id).eq('checkin_date', new Date().toISOString().slice(0, 10)).maybeSingle(),
     supabase.from('measurements').select('weight_kg').eq('client_id', user.id).order('measurement_date', { ascending: false }).limit(1).maybeSingle(),
   ]);
+
+  const { data: payments, error: historyError } = await supabaseAdmin.from('payments')
+    .select('id, plan, amount_paise, status, created_at, razorpay_order_id, razorpay_payment_id')
+    .eq('metadata->>user_id', user.id).order('created_at', { ascending: false });
 
   const programDetails = Array.isArray(program?.programs) ? program.programs[0] : program?.programs;
   const duration = programDetails?.duration_weeks ?? 12;
@@ -43,6 +48,18 @@ export default async function ClientPage() {
             { label: 'Steps today', value: today?.steps ? today.steps.toLocaleString('en-IN') : 'Not logged', icon: Activity },
             { label: 'Sleep last night', value: today?.sleep_hours ? `${today.sleep_hours} hrs` : 'Not logged', icon: Moon },
           ].map(({ label, value, icon: Icon }) => <div key={label} className="rounded-3xl border border-sage/30 bg-ivory p-5"><Icon className="text-forest" size={19} /><p className="mt-4 font-display text-2xl text-forest-deep">{value}</p><p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-sage-dark">{label}</p></div>)}
+        </section>
+        <section id="payments" className="mt-6 rounded-3xl border border-sage/30 bg-ivory p-6">
+          <h2 className="font-display text-2xl">Your packages and payments</h2>
+          {historyError ? <p>Payment history could not be loaded. Please refresh.</p> : payments?.length ? (
+            <ul className="mt-4 divide-y">{payments.map(payment => (
+              <li key={payment.id} className="py-3">
+                <strong>{payment.plan}</strong> · ₹{(payment.amount_paise / 100).toLocaleString('en-IN')} · {payment.status}
+                <p className="text-sm">{new Date(payment.created_at).toLocaleDateString('en-IN')} · {payment.razorpay_payment_id || payment.razorpay_order_id}</p>
+              </li>
+            ))}</ul>
+          ) : <p>Your package purchases will appear here.</p>}
+          <a className="arrow-link" href="/#plans">View packages</a>
         </section>
         <section id="check-in" className="mt-6 rounded-3xl border border-sage/30 bg-ivory p-6 sm:p-8"><div className="flex items-center gap-3"><Sparkles className="text-forest" size={20} /><h2 className="font-display text-2xl text-forest-deep">Your daily rhythm</h2></div><p className="mt-2 max-w-2xl text-sm leading-6 text-charcoal-soft">Your check-in data will appear here as soon as you submit it. The dietitian can then spot patterns in hydration, sleep, movement, energy and digestion.</p><div className="mt-6 grid gap-3 sm:grid-cols-3"><div className="rounded-2xl bg-sage-light/50 p-4"><p className="text-xs uppercase tracking-[0.14em] text-sage-dark">Adherence</p><p className="mt-2 font-display text-2xl text-forest-deep">{today?.adherence_score ? `${today.adherence_score}%` : '--'}</p></div><div className="rounded-2xl bg-sage-light/50 p-4"><p className="text-xs uppercase tracking-[0.14em] text-sage-dark">Plan</p><p className="mt-2 font-display text-2xl text-forest-deep">{programDetails?.name ? 'Active' : 'Pending'}</p></div><div className="rounded-2xl bg-sage-light/50 p-4"><p className="text-xs uppercase tracking-[0.14em] text-sage-dark">End date</p><p className="mt-2 font-display text-2xl text-forest-deep">{program?.end_date ? new Date(program.end_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '--'}</p></div></div></section>
       </div>
