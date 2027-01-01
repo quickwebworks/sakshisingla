@@ -1,11 +1,11 @@
-import { supabaseServer } from '@/lib/supabase/server';
+import { activeAccountUser, supabaseServer } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 export async function POST(req: Request) {
   try {
     const supabase = await supabaseServer();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await activeAccountUser(supabase);
     if (!user?.email) return NextResponse.json({ error: 'Sign in required' }, { status: 401 });
     const body = await req.json();
     const orderId = typeof body.razorpay_order_id === 'string' ? body.razorpay_order_id : '';

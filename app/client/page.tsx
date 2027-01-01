@@ -1,13 +1,13 @@
 import AccountActivity from '@/components/AccountActivity';
 import { redirect } from 'next/navigation';
 import { Activity, CalendarCheck, Droplets, LogOut, Moon, Scale, Sparkles, Target } from 'lucide-react';
-import { supabaseServer } from '@/lib/supabase/server';
+import { activeAccountUser, supabaseServer } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ClientPage({ searchParams }: { searchParams: { activity?: string } }) {
   const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await activeAccountUser(supabase);
   if (!user) redirect('/login');
 
   const [{ data: profile }, { data: program }, { data: today }, { data: measurement }] = await Promise.all([

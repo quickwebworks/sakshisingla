@@ -1,5 +1,6 @@
 'use client';
 import { loginDestination } from "@/lib/login-destination";
+import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, KeyRound, Link2, Lock, Mail } from 'lucide-react';
@@ -26,7 +27,7 @@ export default function LoginPage() {
         const admin = await fetch('/api/auth/login', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
         });
-        if (admin.ok) { router.push('/dashboard'); return; }
+        if (admin.ok) { router.push('/dashboard/users'); return; }
       }
       const supabase = supabaseBrowser();
       if (mode === 'magic-link') {
@@ -41,6 +42,10 @@ export default function LoginPage() {
           email: data.email ?? '',
           password: data.password ?? '',
         });
+        if (authError?.code === 'user_banned') {
+          setError('This account is deactivated. Contact support to request reactivation.');
+          return;
+        }
         if (authError) throw authError;
         router.push(nextPath || '/portal');
         router.refresh();
@@ -54,7 +59,7 @@ export default function LoginPage() {
           body: JSON.stringify(data),
         });
         if (!res.ok) throw new Error('Invalid credentials');
-        router.push('/dashboard');
+        router.push('/dashboard/users');
       } catch {
         setError(mode === 'magic-link' ? 'Unable to send a sign-in link.' : 'Invalid email or password');
       }
@@ -120,6 +125,7 @@ export default function LoginPage() {
         <button type="button" onClick={() => { setMode(mode === 'password' ? 'magic-link' : 'password'); setError(null); setMessage(null); }} className="mt-5 w-full text-sm text-forest inline-flex items-center justify-center gap-2">
           <Link2 size={14} /> {mode === 'password' ? 'Use a secure magic link instead' : 'Use password instead'}
         </button>
+        <Link href="/admin/login" className="mt-4 block text-center text-sm text-forest underline">Super admin sign-in</Link>
         <p className="mt-6 text-center text-xs text-sage-dark inline-flex items-center justify-center gap-1.5 w-full"><Lock size={12} /> Your account is protected by Supabase Auth.</p>
       </div>
     </div>

@@ -2,12 +2,12 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { supabaseServer } from '@/lib/supabase/server';
+import { activeAccountUser, supabaseServer } from '@/lib/supabase/server';
 import { dietitianAccess } from '@/app/dietitian/access';
 
 export async function logFood(form: FormData) {
   const db = await supabaseServer();
-  const { data: { user } } = await db.auth.getUser();
+  const user = await activeAccountUser(db);
   if (!user) redirect('/login');
   const entry = z.object({
     eaten_on: z.string().date(), meal: z.enum(['Breakfast','Lunch','Dinner','Snack']),

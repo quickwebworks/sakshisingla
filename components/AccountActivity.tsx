@@ -1,4 +1,4 @@
-import { supabaseServer } from '@/lib/supabase/server';
+import { activeAccountUser, supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { whatsappLink } from '@/lib/constants';
 import { bookFollowup, logFood } from '@/app/client/activity-actions';
@@ -13,7 +13,7 @@ const displayTime = (time: string) => new Date(time).toLocaleString('en-IN', { t
 
 export default async function AccountActivity({ clientId, activity }: { clientId?: string; activity?: string }) {
   const db = await supabaseServer();
-  const { data: { user } } = await db.auth.getUser();
+  const user = await activeAccountUser(db);
   if (!user) return null;
   const owner = clientId ?? user.id;
   let canSchedule = false;

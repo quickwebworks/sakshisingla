@@ -4,12 +4,12 @@ import { createOrderSchema } from '@/lib/zod';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { PLANS } from '@/lib/constants';
 import { inrToPaise } from '@/lib/utils';
-import { supabaseServer } from '@/lib/supabase/server';
+import { activeAccountUser, supabaseServer } from '@/lib/supabase/server';
 
 export async function POST(req: Request) {
   try {
     const supabase = await supabaseServer();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await activeAccountUser(supabase);
     if (!user?.email) {
       return NextResponse.json({ error: 'Please sign in before purchasing a package.' }, { status: 401 });
     }

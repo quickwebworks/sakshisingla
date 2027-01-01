@@ -17,3 +17,13 @@ export const supabaseServer = async () => {
     }
   );
 };
+
+// Service-role queries bypass database policies. Check the current account state
+// before using a signed-in user's identity for any account or payment operation.
+export async function activeAccountUser(db: Awaited<ReturnType<typeof supabaseServer>>) {
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return null;
+  const { data: enabled, error } = await db.rpc('account_access_enabled');
+  if (error) throw new Error('Account access could not be verified.');
+  return enabled === true ? user : null;
+}
