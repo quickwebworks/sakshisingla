@@ -1,11 +1,11 @@
 import { redirect } from 'next/navigation';
-import { supabaseServer } from '@/lib/supabase/server';
+import { activeAccountUser, supabaseServer } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PortalPage() {
   const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await activeAccountUser(supabase);
   if (!user) redirect('/login');
 
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();

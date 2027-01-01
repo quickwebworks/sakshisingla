@@ -1,4 +1,6 @@
 'use client';
+import { loginDestination } from "@/lib/login-destination";
+import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, KeyRound, Link2, Lock, Mail } from 'lucide-react';
@@ -19,13 +21,19 @@ export default function LoginPage() {
     setLoading(true); setError(null);
     setMessage(null);
     const data = Object.fromEntries(new FormData(e.currentTarget).entries()) as { email?: string; password?: string };
-    const nextPath = new URLSearchParams(window.location.search).get('next') || '';
+    const nextPath = loginDestination(new URLSearchParams(window.location.search).get('next'));
     try {
+      if (nextPath === '/admin' && mode === 'password') {
+        const admin = await fetch('/api/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+        });
+        if (admin.ok) { router.push('/dashboard/users'); return; }
+      }
       const supabase = supabaseBrowser();
       if (mode === 'magic-link') {
         const { error: authError } = await supabase.auth.signInWithOtp({
           email: data.email ?? '',
-          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(loginDestination(new URLSearchParams(window.location.search).get('next')))}` },
         });
         if (authError) throw authError;
         setMessage('Check your email for a secure sign-in link.');
@@ -34,6 +42,10 @@ export default function LoginPage() {
           email: data.email ?? '',
           password: data.password ?? '',
         });
+        if (authError?.code === 'user_banned') {
+          setError('This account is deactivated. Contact support to request reactivation.');
+          return;
+        }
         if (authError) throw authError;
         router.push(nextPath || '/portal');
         router.refresh();
@@ -47,7 +59,7 @@ export default function LoginPage() {
           body: JSON.stringify(data),
         });
         if (!res.ok) throw new Error('Invalid credentials');
-        router.push(nextPath || '/dashboard');
+        router.push('/dashboard/users');
       } catch {
         setError(mode === 'magic-link' ? 'Unable to send a sign-in link.' : 'Invalid email or password');
       }
@@ -76,7 +88,7 @@ export default function LoginPage() {
             try {
               const { error: authError } = await supabaseBrowser().auth.signInWithOAuth({
                 provider: 'google',
-                options: { redirectTo: `${window.location.origin}/auth/callback` },
+                options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(loginDestination(new URLSearchParams(window.location.search).get('next')))}` },
               });
               if (authError) {
                 if (authError.message?.toLowerCase().includes('not enabled') || authError.message?.toLowerCase().includes('unsupported provider')) {
@@ -113,6 +125,7 @@ export default function LoginPage() {
         <button type="button" onClick={() => { setMode(mode === 'password' ? 'magic-link' : 'password'); setError(null); setMessage(null); }} className="mt-5 w-full text-sm text-forest inline-flex items-center justify-center gap-2">
           <Link2 size={14} /> {mode === 'password' ? 'Use a secure magic link instead' : 'Use password instead'}
         </button>
+        <Link href="/admin/login" className="mt-4 block text-center text-sm text-forest underline">Super admin sign-in</Link>
         <p className="mt-6 text-center text-xs text-sage-dark inline-flex items-center justify-center gap-1.5 w-full"><Lock size={12} /> Your account is protected by Supabase Auth.</p>
       </div>
     </div>

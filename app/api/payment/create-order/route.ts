@@ -4,18 +4,18 @@ import { createOrderSchema } from '@/lib/zod';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { PLANS } from '@/lib/constants';
 import { inrToPaise } from '@/lib/utils';
-import { supabaseServer } from '@/lib/supabase/server';
+import { activeAccountUser, supabaseServer } from '@/lib/supabase/server';
 
 export async function POST(req: Request) {
   try {
     const supabase = await supabaseServer();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
+    const user = await activeAccountUser(supabase);
+    if (!user?.email) {
       return NextResponse.json({ error: 'Please sign in before purchasing a package.' }, { status: 401 });
     }
 
     const body = await req.json();
-    const parsed = createOrderSchema.safeParse(body);
+    const parsed = createOrderSchema.safeParse({ ...body, email: user.email });
     if (!parsed.success) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
     }
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     });
 
     // Persist order
-    await supabaseAdmin.from('payments').insert({
+    const { error } = await supabaseAdmin.from('payments').insert({
       metadata: {
         plan_id: planId,
         user_id: user.id,
@@ -47,6 +47,8 @@ export async function POST(req: Request) {
       amount_paise: amountPaise,
       status: 'created',
     });
+
+    if (error) throw error;
 
     return NextResponse.json({
       key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,

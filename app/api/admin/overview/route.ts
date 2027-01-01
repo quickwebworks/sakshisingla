@@ -21,8 +21,8 @@ export async function GET() {
   const paymentRows = (payments ?? []).map((payment) => {
     const metadata = payment.metadata && typeof payment.metadata === 'object' ? payment.metadata as Record<string, unknown> : {};
     return {
-      id: payment.id,
-      customer: String(metadata.customer_name || metadata.customer_email || metadata.user_id || 'Signed-in client'),
+      id: payment.razorpay_order_id || payment.id,
+      customer: String(metadata.customer_email || metadata.customer_name || metadata.user_id || 'Customer'),
       plan: payment.plan,
       amount: Math.round(payment.amount_paise / 100),
       status: payment.status,

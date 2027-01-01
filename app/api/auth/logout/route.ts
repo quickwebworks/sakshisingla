@@ -7,5 +7,5 @@ export async function POST(req: Request) {
   await supabase.auth.signOut();
   await clearAdminCookie();
   await clearClientCookie();
-  return NextResponse.redirect(new URL('/logout', req.url));
+  return NextResponse.redirect(new URL('/logout', req.url), 303);
 }

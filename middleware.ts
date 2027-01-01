@@ -15,9 +15,16 @@ export async function middleware(req: NextRequest) {
 
   if (!isAdminPath && !isClientPath) return NextResponse.next();
 
+  const denied = () => {
+    if (pathname.startsWith('/api/admin')) {
+      return NextResponse.json({ error: 'Admin authentication required' }, { status: 401 });
+    }
+    return NextResponse.redirect(new URL(isAdminPath ? '/admin/login' : '/login', req.url));
+  };
+
   const token = req.cookies.get(isAdminPath ? ADMIN_COOKIE : CLIENT_COOKIE)?.value;
   if (!token) {
-    return NextResponse.redirect(new URL('/login', req.url));
+    return denied();
   }
 
   try {
@@ -27,7 +34,7 @@ export async function middleware(req: NextRequest) {
     if (payload.role !== (isAdminPath ? 'admin' : 'client')) throw new Error('invalid role');
     return NextResponse.next();
   } catch {
-    return NextResponse.redirect(new URL('/login', req.url));
+    return denied();
   }
 }
 

@@ -25,7 +25,9 @@ export function verifyAdminToken(token: string): AdminToken | null {
     const decoded = jwt.verify(token, process.env.JWT_SECRET!, {
       algorithms: [ALG],
     }) as AdminToken;
-    return decoded?.role === 'admin' ? decoded : null;
+    const configuredEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    return decoded?.role === 'admin' && typeof decoded.sub === 'string' &&
+      decoded.sub.toLowerCase() === configuredEmail ? decoded : null;
   } catch {
     return null;
   }

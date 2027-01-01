@@ -18,10 +18,5 @@ const nextConfig = {
       { protocol: 'https', hostname: 'images.pexels.com' },
     ],
   },
-  experimental: {
-    serverActions: {
-      allowedOrigins: ['*'],
-    },
-  },
 };
 export default nextConfig;
