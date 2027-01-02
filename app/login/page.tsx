@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { authCallbackUrl, clientAuthLink, clientDestination, loginDestination } from '@/lib/login-destination';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, KeyRound, Link2, Lock, Mail } from 'lucide-react';
@@ -6,7 +8,10 @@ import { supabaseBrowser } from '@/lib/supabase/client';
 
 type LoginMode = 'password' | 'magic-link';
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams: { next?: string; notice?: string } }) {
+  const returnTo = typeof searchParams.next === 'string' ? searchParams.next : null;
+  const nextPath = loginDestination(returnTo);
+  const signup = clientAuthLink('/signup', clientDestination(returnTo));
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,13 +24,12 @@ export default function LoginPage() {
     setLoading(true); setError(null);
     setMessage(null);
     const data = Object.fromEntries(new FormData(e.currentTarget).entries()) as { email?: string; password?: string };
-    const nextPath = new URLSearchParams(window.location.search).get('next') || '';
     try {
       const supabase = supabaseBrowser();
       if (mode === 'magic-link') {
         const { error: authError } = await supabase.auth.signInWithOtp({
           email: data.email ?? '',
-          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+          options: { emailRedirectTo: authCallbackUrl(window.location.origin, nextPath) },
         });
         if (authError) throw authError;
         setMessage('Check your email for a secure sign-in link.');
@@ -35,7 +39,7 @@ export default function LoginPage() {
           password: data.password ?? '',
         });
         if (authError) throw authError;
-        router.push(nextPath || '/portal');
+        router.push(nextPath);
         router.refresh();
       }
     } catch {
@@ -47,7 +51,7 @@ export default function LoginPage() {
           body: JSON.stringify(data),
         });
         if (!res.ok) throw new Error('Invalid credentials');
-        router.push(nextPath || '/dashboard');
+        router.push(returnTo ? nextPath : '/dashboard');
       } catch {
         setError(mode === 'magic-link' ? 'Unable to send a sign-in link.' : 'Invalid email or password');
       }
@@ -76,7 +80,7 @@ export default function LoginPage() {
             try {
               const { error: authError } = await supabaseBrowser().auth.signInWithOAuth({
                 provider: 'google',
-                options: { redirectTo: `${window.location.origin}/auth/callback` },
+                options: { redirectTo: authCallbackUrl(window.location.origin, nextPath) },
               });
               if (authError) {
                 if (authError.message?.toLowerCase().includes('not enabled') || authError.message?.toLowerCase().includes('unsupported provider')) {
@@ -94,14 +98,17 @@ export default function LoginPage() {
           <Mail size={16} /> {googleLoginEnabled ? 'Continue with Google' : 'Google sign-in unavailable'}
         </button>
         <div className="my-5 flex items-center gap-3 text-xs text-sage-dark"><span className="h-px flex-1 bg-sage/30" />OR<span className="h-px flex-1 bg-sage/30" /></div>
+        {searchParams.notice === 'confirmation' && <p role="status" className="mb-4 text-sm text-charcoal-soft">
+          This link could not finish sign-in. Sign in with your password or request a fresh email link.
+        </p>}
         <form onSubmit={submit} className="space-y-4">
           <div>
             <label className="block text-[11px] tracking-[0.18em] uppercase text-sage-dark font-semibold mb-1.5">Email</label>
-            <input name="email" type="email" required className="input-field" placeholder="admin@sakshisingla.com" />
+            <input name="email" type="email" required className="input-field" placeholder="you@example.com" autoComplete="username" />
           </div>
           {mode === 'password' && <div>
             <label className="block text-[11px] tracking-[0.18em] uppercase text-sage-dark font-semibold mb-1.5">Password</label>
-            <input name="password" type="password" required className="input-field" placeholder="••••••••" />
+            <input name="password" type="password" required className="input-field" placeholder="••••••••" autoComplete="current-password" />
           </div>}
           {error && <p className="text-red-700 text-sm">{error}</p>}
           {message && <p className="text-forest text-sm">{message}</p>}
@@ -110,6 +117,7 @@ export default function LoginPage() {
             <ArrowRight size={16} strokeWidth={2.5} />
           </button>
         </form>
+        <p className="mt-5 text-center text-sm">New client? <Link href={signup} className="font-medium text-forest underline">Sign up</Link></p>
         <button type="button" onClick={() => { setMode(mode === 'password' ? 'magic-link' : 'password'); setError(null); setMessage(null); }} className="mt-5 w-full text-sm text-forest inline-flex items-center justify-center gap-2">
           <Link2 size={14} /> {mode === 'password' ? 'Use a secure magic link instead' : 'Use password instead'}
         </button>
