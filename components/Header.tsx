@@ -26,6 +26,7 @@ export default function Header() {
     { label: 'Home', href: '/#hero' },
     { label: 'How It Works', href: '/#how-it-works' },
     { label: 'Plans', href: '/#plans' },
+    { label: 'Sign up', href: '/signup' },
     { label: 'About', href: '/#about' },
     { label: 'Contact', href: '/#contact' },
   ];
